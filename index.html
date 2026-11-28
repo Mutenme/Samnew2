@@ -153,6 +153,7 @@
         
         generarCategorias();
         buscarCuentas();
+        await procesarEntregaAutomatica();
       } catch (err) {
         document.getElementById("resultCount").textContent="No se pudo actualizar el catálogo. Pulsa Actualizar para reintentar.";notify(err.name==='AbortError'?'El servidor está tardando. Intenta de nuevo.':err.message);
       } finally {loading=false;document.getElementById('resultados').setAttribute('aria-busy','false');}
@@ -383,6 +384,34 @@
       } finally {
         pendingRequests.delete(cuentaId);
       }
+    }
+
+    async function procesarEntregaAutomatica() {
+      const params = new URLSearchParams(window.location.search);
+      const cuentaId = Number(params.get('entregar'));
+      const token = params.get('token');
+
+      if (!Number.isSafeInteger(cuentaId) || cuentaId <= 0 || !token) return;
+
+      // Quita el token de la barra de direcciones cuanto antes.
+      window.history.replaceState({}, document.title, window.location.pathname);
+
+      const cuenta = todasLasCuentas.find(c => c.id === cuentaId);
+      const container = document.getElementById(`pass-container-${cuentaId}`);
+      const btn = document.getElementById(`btn-revelar-${cuentaId}`);
+
+      if (!cuenta || !container || !btn) {
+        notify('No se encontró la cuenta solicitada. Vuelve al catálogo e inténtalo otra vez.');
+        return;
+      }
+
+      const tarjeta = container.closest('details');
+      if (tarjeta) tarjeta.open = true;
+
+      unlockSessions.set(cuentaId, token);
+      btn.disabled = false;
+      btn.textContent = 'Obteniendo contraseña…';
+      await revelarPassword(cuentaId);
     }
 
     async function copiarTexto(texto, btn) {
