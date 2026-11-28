@@ -149,7 +149,7 @@
       try {
         const data = await request(`${API_BASE}/cuentas/buscar?juego=`);
         if(!Array.isArray(data.cuentas))throw new Error('Catálogo no válido');
-        todasLasCuentas = data.cuentas.filter(c=>c&&Number.isSafeInteger(Number(c.id))).map(c=>({...c,id:Number(c.id),usuario:String(c.usuario??''),titulo:String(c.titulo??''),portada:String(c.portada??''),steam_appid:c.steam_appid??null,imagenes:Array.isArray(c.imagenes)?c.imagenes.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],juegos:Array.isArray(c.juegos)?[...new Set(c.juegos.filter(j=>typeof j==='string').map(j=>j.trim()).filter(Boolean))]:[]}));
+        todasLasCuentas = data.cuentas.filter(c=>c&&Number.isSafeInteger(Number(c.id))).map(c=>({...c,id:Number(c.id),usuario:String(c.usuario??''),titulo:String(c.titulo??''),portada:String(c.portada??''),shrinkme_url:String(c.shrinkme_url??''),steam_appid:c.steam_appid??null,imagenes:Array.isArray(c.imagenes)?c.imagenes.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],juegos:Array.isArray(c.juegos)?[...new Set(c.juegos.filter(j=>typeof j==='string').map(j=>j.trim()).filter(Boolean))]:[]}));
         
         generarCategorias();
         buscarCuentas();
@@ -268,10 +268,11 @@
                   <div id="pass-container-${c.id}">
                     <button 
                       id="btn-revelar-${c.id}"
-                      onclick="revelarPassword(${c.id})" 
+                      onclick="iniciarDesbloqueo(${c.id})" 
+                      ${c.shrinkme_url ? '' : 'disabled'}
                       class="btn-revelar-action w-full bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold py-2 rounded-xl text-xs transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      🔓 Obtener Contraseña
+                      ${c.shrinkme_url ? '🔒 Desbloquear cuenta' : 'Enlace de desbloqueo no disponible'}
                     </button>
                   </div>
                 </div>
@@ -285,20 +286,90 @@
       pendingRequests.forEach(id=>{const b=document.getElementById(`btn-revelar-${id}`);if(b){b.disabled=true;b.textContent='Creando enlace…'}});
     }
 
+    const unlockSessions = new Map();
+
+    async function iniciarDesbloqueo(cuentaId) {
+      const btn = document.getElementById(`btn-revelar-${cuentaId}`);
+      if (!btn || pendingRequests.size || unlockSessions.has(cuentaId)) return;
+
+      const popup = window.open('about:blank', '_blank');
+      if (!popup) {
+        notify('Permite las ventanas emergentes para abrir ShrinkMe.');
+        return;
+      }
+
+      pendingRequests.add(cuentaId);
+      btn.disabled = true;
+      btn.textContent = 'Preparando enlace…';
+
+      try {
+        const data = await request(`${API_BASE}/cuentas/${cuentaId}/desbloquear`, {
+          method: 'POST'
+        });
+
+        if (!data.success || !data.token || !data.url) {
+          throw new Error('No se pudo preparar el desbloqueo.');
+        }
+
+        popup.opener = null;
+        popup.location.replace(data.url);
+
+        let remaining = Number(data.wait_seconds) || 15;
+        unlockSessions.set(cuentaId, data.token);
+        btn.textContent = `⏳ Espera ${remaining}s…`;
+
+        const countdown = setInterval(() => {
+          remaining -= 1;
+          if (!document.getElementById(`btn-revelar-${cuentaId}`)) {
+            clearInterval(countdown);
+            return;
+          }
+          if (remaining > 0) {
+            btn.textContent = `⏳ Espera ${remaining}s…`;
+            return;
+          }
+          clearInterval(countdown);
+          btn.disabled = false;
+          btn.textContent = '🔓 Revelar contraseña';
+          btn.onclick = () => revelarPassword(cuentaId);
+        }, 1000);
+
+        notify('Completa el paso de ShrinkMe. La contraseña estará disponible en 15 segundos.');
+      } catch (error) {
+        popup.close();
+        notify(error.name === 'AbortError' ? 'La solicitud tardó demasiado. Intenta de nuevo.' : error.message);
+        btn.disabled = false;
+        btn.textContent = '🔒 Reintentar desbloqueo';
+      } finally {
+        pendingRequests.delete(cuentaId);
+      }
+    }
+
     async function revelarPassword(cuentaId) {
       const btn = document.getElementById(`btn-revelar-${cuentaId}`);
-      if (!btn || pendingRequests.size) return;
+      const token = unlockSessions.get(cuentaId);
+      if (!btn || !token || pendingRequests.size) return;
+
       pendingRequests.add(cuentaId);
       btn.disabled = true;
       btn.textContent = 'Obteniendo contraseña…';
+
       try {
         const data = await request(`${API_BASE}/cuentas/${cuentaId}/revelar`, {
-          method: 'POST'
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({token})
         });
-        if (!data.success || data.password == null) throw new Error('No se pudo recuperar la contraseña.');
+
+        if (!data.success || data.password == null) {
+          throw new Error('No se pudo recuperar la contraseña.');
+        }
+
         const container = document.getElementById(`pass-container-${cuentaId}`);
         if (!container) throw new Error('La cuenta ya no aparece en el catálogo.');
+
         const password = String(data.password);
+        unlockSessions.delete(cuentaId);
         container.innerHTML = `
           <div class="flex items-center justify-between bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2">
             <span class="font-mono text-xs text-emerald-400 truncate pr-2 select-all">${escapeHTML(password)}</span>
@@ -308,7 +379,7 @@
       } catch (error) {
         notify(error.name === 'AbortError' ? 'La solicitud tardó demasiado. Intenta de nuevo.' : error.message);
         btn.disabled = false;
-        btn.textContent = '🔓 Obtener Contraseña';
+        btn.textContent = '🔓 Reintentar revelación';
       } finally {
         pendingRequests.delete(cuentaId);
       }
