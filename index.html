@@ -212,7 +212,7 @@
       try {
         const data = await request(`${API_BASE}/cuentas/buscar?juego=`);
         if(!Array.isArray(data.cuentas))throw new Error('Catálogo no válido');
-        todasLasCuentas = data.cuentas.filter(c=>c&&Number.isSafeInteger(Number(c.id))).map(c=>({...c,id:Number(c.id),usuario:String(c.usuario??''),juegos:Array.isArray(c.juegos)?[...new Set(c.juegos.filter(j=>typeof j==='string').map(j=>j.trim()).filter(Boolean))]:[]}));
+        todasLasCuentas = data.cuentas.filter(c=>c&&Number.isSafeInteger(Number(c.id))).map(c=>({...c,id:Number(c.id),usuario:String(c.usuario??''),titulo:String(c.titulo??''),portada:String(c.portada??''),steam_appid:c.steam_appid??null,imagenes:Array.isArray(c.imagenes)?c.imagenes.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],juegos:Array.isArray(c.juegos)?[...new Set(c.juegos.filter(j=>typeof j==='string').map(j=>j.trim()).filter(Boolean))]:[]}));
         
         generarCategorias();
         buscarCuentas();
@@ -308,15 +308,18 @@
       resContainer.innerHTML = cuentas.map((c) => {
         const primerJuego = c.juegos[0] || "Cuenta Multijuego";
         const masJuegos = c.juegos.slice(1);
+        const portada = (c.portada && c.portada.startsWith('https://')) ? c.portada : (c.imagenes[0] || '');
+        const titulo = c.titulo || primerJuego;
 
         return `
           <details class="glass-card rounded-2xl overflow-hidden group">
+            ${portada ? `<img src="${escapeHTML(portada)}" alt="Portada de ${escapeHTML(titulo)}" loading="lazy" referrerpolicy="no-referrer" class="w-full aspect-[16/7] object-cover bg-slate-900">` : ''}
             <summary class="p-5 flex items-center justify-between cursor-pointer select-none list-none hover:bg-slate-800/40 transition-colors">
               <div class="flex items-center space-x-3">
                 <div class="bg-sky-500/10 border border-sky-500/20 p-2 rounded-xl text-sky-400">🎮</div>
                 <div>
                   <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-sky-300 transition-colors">
-                    ${escapeHTML(primerJuego)}
+                    ${escapeHTML(titulo)}
                   </h3>
                   <p class="text-[11px] text-slate-400">
                     ${masJuegos.length > 0 ? `+${masJuegos.length} juegos extras incluidos` : 'Cuenta individual'}
