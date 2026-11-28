@@ -50,7 +50,7 @@
     .catalog-toolbar{display:flex;justify-content:space-between;gap:16px;align-items:center;margin:24px 0;color:#b3adc5;font-size:14px;flex-wrap:wrap}
     .catalog-toolbar>div{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.catalog-toolbar button,.catalog-toolbar select{background:#17131f;border:1px solid #393046;border-radius:8px;padding:8px 12px;color:#f0eafb}
     #notice{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#191323;border:1px solid #8063af;padding:14px 22px;border-radius:12px;z-index:100;max-width:90vw;box-shadow:0 10px 40px #0008}
-    #cooldownStatus{font-size:14px;color:#c7b6ff;margin-bottom:16px}#resultados h3{overflow-wrap:anywhere}.glass-card .text-\[10px\],.glass-card .text-\[11px\]{font-size:12px}.glass-card summary{gap:12px}.glass-card summary>div{min-width:0}.glass-card summary>span{flex-shrink:0}
+#resultados h3{overflow-wrap:anywhere}.glass-card .text-\[10px\],.glass-card .text-\[11px\]{font-size:12px}.glass-card summary{gap:12px}.glass-card summary>div{min-width:0}.glass-card summary>span{flex-shrink:0}
     @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
   
     .samg-logo{width:64px;height:64px;object-fit:cover;border-radius:14px;border:1px solid #b49aff50;box-shadow:0 0 26px #9170ff26;flex-shrink:0}
@@ -83,19 +83,7 @@
           <span class="hidden sm:inline">Discord</span>
         </a>
 
-        <button 
-          id="discordLoginBtn" 
-          onclick="loginDiscord()" 
-          class="relative inline-flex items-center justify-center p-0.5 overflow-hidden text-xs font-bold rounded-xl group bg-gradient-to-br from-purple-600 via-pink-500 to-indigo-500 group-hover:from-purple-600 group-hover:to-pink-500 text-white shadow-lg shadow-purple-500/25 hover:shadow-purple-500/40 transition-all duration-300 active:scale-95 cursor-pointer"
-        >
-          <span class="relative px-3.5 py-2 transition-all ease-in duration-75 bg-slate-950/80 rounded-[10px] group-hover:bg-opacity-0 flex items-center space-x-2">
-            <svg class="w-4 h-4 text-pink-400 group-hover:text-white transition-colors animate-pulse" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M12 2L2 9.5L12 22L22 9.5L12 2Z" />
-            </svg>
-            <span class="tracking-wide">Entrar con Discord</span>
-            <span class="bg-pink-500/20 text-pink-300 text-[9px] px-1.5 py-0.5 rounded-full border border-pink-500/30 uppercase">Booster 0s</span>
-          </span>
-        </button><button id="logoutBtn" hidden onclick="salirDiscord()" class="text-sm text-slate-300">Salir</button>
+
       </div>
     </div>
   </header>
@@ -142,77 +130,26 @@
       </details>
     </div>
 
-    <div class="catalog-toolbar"><p id="resultCount" role="status">Cargando catálogo…</p><div><label for="sortOrder">Ordenar</label> <select id="sortOrder" onchange="buscarCuentas()"><option value="original">Orden original</option><option value="name">Nombre A–Z</option><option value="games">Más juegos</option></select><button type="button" onclick="document.getElementById('searchInput').value='';buscarCuentas()">Limpiar</button><button type="button" onclick="cargarTodasLasCuentas()">Actualizar</button></div></div><p id="cooldownStatus" role="status"></p><div id="notice" role="status" hidden></div><div id="resultados" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
+    <div class="catalog-toolbar"><p id="resultCount" role="status">Cargando catálogo…</p><div><label for="sortOrder">Ordenar</label> <select id="sortOrder" onchange="buscarCuentas()"><option value="original">Orden original</option><option value="name">Nombre A–Z</option><option value="games">Más juegos</option></select><button type="button" onclick="document.getElementById('searchInput').value='';buscarCuentas()">Limpiar</button><button type="button" onclick="cargarTodasLasCuentas()">Actualizar</button></div></div><div id="notice" role="status" hidden></div><div id="resultados" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"></div>
   </main>
 
   <script>
     const storage={getItem(k){try{return localStorage.getItem(k)}catch{return null}},setItem(k,v){try{localStorage.setItem(k,v)}catch{}},removeItem(k){try{localStorage.removeItem(k)}catch{}}};
     function escapeHTML(value){return String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
     let noticeTimer;function notify(message){const box=document.getElementById('notice');box.textContent=String(message);box.hidden=false;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>box.hidden=true,5000);}
-    async function request(url,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),65000);try{const response=await fetch(url,{...options,headers:{...(options.headers||{}),...(authToken?{Authorization:'Bearer '+authToken}:{})},signal:controller.signal});let data;try{data=await response.json()}catch{throw new Error('El servidor devolvió una respuesta no válida. Intenta de nuevo.')}if(!response.ok){const error=new Error(typeof data.detail==='string'?data.detail:'No se pudo completar la solicitud.');error.status=response.status;error.retryAfter=Number(response.headers.get('Retry-After'))||20;throw error}return data;}finally{clearTimeout(timeout)}}
+    async function request(url,options={}){const controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),65000);try{const response=await fetch(url,{...options,headers:{...(options.headers||{}),},signal:controller.signal});let data;try{data=await response.json()}catch{throw new Error('El servidor devolvió una respuesta no válida. Intenta de nuevo.')}if(!response.ok){const error=new Error(typeof data.detail==='string'?data.detail:'No se pudo completar la solicitud.');error.status=response.status;error.retryAfter=Number(response.headers.get('Retry-After'))||20;throw error}return data;}finally{clearTimeout(timeout)}}
     const pendingRequests=new Set();let loading=false;
     const API_BASE = "https://api-cuentas-ibva.onrender.com/api";
 
 
-    let discordUserId = null;
-    let authToken='';try{authToken=sessionStorage.getItem('samg_session')||''}catch{}
-    let authReady=false;
-    let esBooster = false;
     let todasLasCuentas = [];
-
-    // VARIABLES PARA EL COOLDOWN CON PAUSA DE VISIBILIDAD
-    let segundosRestantes = 0; let cooldownUntil=0;
-    let timerInterval = null;
-
-    async function loginDiscord() {
-      try {
-        const bytes=crypto.getRandomValues(new Uint8Array(32));
-        const verifier=Array.from(bytes,b=>b.toString(16).padStart(2,'0')).join('');
-        const hash=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier));
-        const challenge=Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
-        const data=await request(`${API_BASE}/auth/start`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({challenge})});
-        sessionStorage.setItem('samg_login',JSON.stringify({verifier,state:data.state}));
-        window.location.assign(data.url);
-      }catch{notify('No se pudo iniciar sesión. Comprueba la conexión y permite el almacenamiento del navegador.');}
-    }
-    function aplicarBotonBooster() {
-      const btn=document.getElementById('discordLoginBtn');
-      btn.textContent=authToken&&authReady?(esBooster?'✦ Booster verificado · 0 s':'Discord conectado · 20 s'):'Entrar con Discord';
-      btn.style.padding='10px 16px';
-      document.getElementById('logoutBtn').hidden=!authToken;
-    }
-    async function salirDiscord(){
-      try{await request(`${API_BASE}/auth/logout`,{method:'POST'});}catch{notify('No se pudo cerrar la sesión en el servidor. Intenta de nuevo.');return;}
-      authToken='';esBooster=false;discordUserId=null;sessionStorage.removeItem('samg_session');
-      document.querySelectorAll('[id^="pass-container-"]').forEach(el=>el.textContent='');buscarCuentas();aplicarBotonBooster();
-    }
-    async function chequearEstadoBooster(){
-      const params=new URLSearchParams(location.search);const code=params.get('code');
-      try{
-        if(params.has('error')){history.replaceState({},'',location.pathname);throw new Error('Inicio de sesión cancelado.');}
-        if(code){
-          const pending=JSON.parse(sessionStorage.getItem('samg_login')||'null');
-          history.replaceState({},'',location.pathname);
-          sessionStorage.removeItem('samg_login');
-          if(!pending||pending.state!==params.get('state'))throw new Error('Inicio de sesión no válido. Vuelve a intentarlo.');
-          const data=await request(`${API_BASE}/auth/discord`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code,state:pending.state,verifier:pending.verifier})});
-          authToken=data.token;sessionStorage.setItem('samg_session',authToken);
-        }
-        if(authToken){
-          const data=await request(`${API_BASE}/auth/me`);discordUserId=data.user_id;esBooster=Boolean(data.es_booster);establecerCooldown(data.retry_after||0);
-        }
-      }catch(error){
-        if(error.status===401){authToken='';sessionStorage.removeItem('samg_session');}
-        esBooster=false;notify(error.message);
-      }finally{authReady=true;aplicarBotonBooster();}
-    }
 
     async function cargarTodasLasCuentas() {
       if(loading)return;loading=true;document.getElementById('resultCount').textContent='Cargando catálogo…';document.getElementById('resultados').setAttribute('aria-busy','true');
       try {
         const data = await request(`${API_BASE}/cuentas/buscar?juego=`);
         if(!Array.isArray(data.cuentas))throw new Error('Catálogo no válido');
-        todasLasCuentas = data.cuentas.filter(c=>c&&Number.isSafeInteger(Number(c.id))).map(c=>({...c,id:Number(c.id),usuario:String(c.usuario??''),juegos:Array.isArray(c.juegos)?[...new Set(c.juegos.filter(j=>typeof j==='string').map(j=>j.trim()).filter(Boolean))]:[]}));
+        todasLasCuentas = data.cuentas.filter(c=>c&&Number.isSafeInteger(Number(c.id))).map(c=>({...c,id:Number(c.id),usuario:String(c.usuario??''),titulo:String(c.titulo??''),portada:String(c.portada??''),steam_appid:c.steam_appid??null,imagenes:Array.isArray(c.imagenes)?c.imagenes.filter(u=>typeof u==='string'&&u.startsWith('https://')).slice(0,20):[],juegos:Array.isArray(c.juegos)?[...new Set(c.juegos.filter(j=>typeof j==='string').map(j=>j.trim()).filter(Boolean))]:[]}));
         
         generarCategorias();
         buscarCuentas();
@@ -266,32 +203,6 @@
       document.getElementById('resultCount').textContent=filtradas.length+' de '+todasLasCuentas.length+' cuentas';mostrarCuentas(filtradas);
     }
 
-    // --- MANEJO DE COOLDOWN QUE SE PAUSA SI SE CAMBIA DE PESTAÑA ---
-
-    function actualizarInterfazBotones() {
-      document.getElementById('cooldownStatus').textContent=segundosRestantes>0?'Próxima solicitud en '+segundosRestantes+' s · tiempo restante del servidor.':'';
-      const botones = [...document.querySelectorAll(".btn-revelar-action")].filter(b=>!pendingRequests.has(Number(b.id.replace('btn-revelar-',''))));
-      if (segundosRestantes > 0) {
-        botones.forEach(b => {
-          b.disabled = true;
-          b.innerText = `⏱ Espera ${segundosRestantes}s (En pestaña)...`;
-        });
-      } else {
-        botones.forEach(b => {
-          b.disabled = false;
-          b.innerText = "🔓 Obtener Contraseña";
-        });
-      }
-    }
-
-    function tick(){
-      segundosRestantes=Math.max(0,Math.ceil((cooldownUntil-Date.now())/1000));actualizarInterfazBotones();
-      if(!segundosRestantes&&timerInterval){clearInterval(timerInterval);timerInterval=null;}
-    }
-    function iniciarTimer(){if(!timerInterval&&segundosRestantes>0)timerInterval=setInterval(tick,250);}
-    function establecerCooldown(segundos){cooldownUntil=Date.now()+Math.max(0,Number(segundos)||0)*1000;tick();iniciarTimer();}
-    document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick();});
-
     function mostrarCuentas(cuentas) {
       const resContainer = document.getElementById("resultados");
 
@@ -308,15 +219,18 @@
       resContainer.innerHTML = cuentas.map((c) => {
         const primerJuego = c.juegos[0] || "Cuenta Multijuego";
         const masJuegos = c.juegos.slice(1);
+        const portada = (c.portada && c.portada.startsWith('https://')) ? c.portada : (c.imagenes[0] || '');
+        const titulo = c.titulo || primerJuego;
 
         return `
           <details class="glass-card rounded-2xl overflow-hidden group">
+            ${portada ? `<img src="${escapeHTML(portada)}" alt="Portada de ${escapeHTML(titulo)}" loading="lazy" referrerpolicy="no-referrer" class="w-full aspect-[16/7] object-cover bg-slate-900">` : ''}
             <summary class="p-5 flex items-center justify-between cursor-pointer select-none list-none hover:bg-slate-800/40 transition-colors">
               <div class="flex items-center space-x-3">
                 <div class="bg-sky-500/10 border border-sky-500/20 p-2 rounded-xl text-sky-400">🎮</div>
                 <div>
                   <h3 class="font-bold text-white text-sm sm:text-base group-hover:text-sky-300 transition-colors">
-                    ${escapeHTML(primerJuego)}
+                    ${escapeHTML(titulo)}
                   </h3>
                   <p class="text-[11px] text-slate-400">
                     ${masJuegos.length > 0 ? `+${masJuegos.length} juegos extras incluidos` : 'Cuenta individual'}
@@ -355,10 +269,9 @@
                     <button 
                       id="btn-revelar-${c.id}"
                       onclick="revelarPassword(${c.id})" 
-                      ${segundosRestantes > 0 ? 'disabled' : ''}
                       class="btn-revelar-action w-full bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-bold py-2 rounded-xl text-xs transition-all shadow-md active:scale-95 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
                     >
-                      ${segundosRestantes > 0 ? `⏱ Espera ${segundosRestantes}s...` : '🔓 Obtener Contraseña'}
+                      🔓 Obtener Contraseña
                     </button>
                   </div>
                 </div>
@@ -369,53 +282,36 @@
         `;
       }).join('');
 
-      actualizarInterfazBotones();
-      pendingRequests.forEach(id=>{const b=document.getElementById(`btn-revelar-${id}`);if(b){b.disabled=true;b.textContent='Solicitando…'}});
+      pendingRequests.forEach(id=>{const b=document.getElementById(`btn-revelar-${id}`);if(b){b.disabled=true;b.textContent='Creando enlace…'}});
     }
 
     async function revelarPassword(cuentaId) {
-      if(!authReady){notify('Espera a que termine la verificación de sesión.');return;}
-      if(!authToken){notify('Inicia sesión con Discord para obtener contraseñas.');return;}
-      if(pendingRequests.size){notify("Espera a que termine la solicitud actual.");return;}
-      if (segundosRestantes > 0) {
-        notify(`Debes permanecer en la página ${segundosRestantes} segundos más antes de solicitar otra contraseña.`);
-        return;
-      }
-
       const btn = document.getElementById(`btn-revelar-${cuentaId}`);
-      if(!btn)return;pendingRequests.add(cuentaId);btn.disabled = true;
-      btn.innerText = "Solicitando...";
-
+      if (!btn || pendingRequests.size) return;
+      pendingRequests.add(cuentaId);
+      btn.disabled = true;
+      btn.textContent = 'Obteniendo contraseña…';
       try {
-        const data = await request(`${API_BASE}/cuentas/revelar`, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            cuenta_id: cuentaId
-          })
+        const data = await request(`${API_BASE}/cuentas/${cuentaId}/revelar`, {
+          method: 'POST'
         });
-
-        if (data.success && data.password != null) {
-          const container = document.getElementById(`pass-container-${cuentaId}`);
-          if(container)container.innerHTML = `
-            <div class="flex items-center justify-between bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2">
-              <span class="font-mono text-xs text-emerald-400 truncate pr-2 select-all">${escapeHTML(data.password)}</span>
-              <button onclick="copiarTexto(${escapeHTML(JSON.stringify(String(data.password)))}, this)" class="text-slate-400 hover:text-emerald-400 p-1 cursor-pointer" title="Copiar contraseña">
-                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z"></path></svg>
-              </button>
-            </div>
-          `;
-
-          esBooster=Boolean(data.es_booster);aplicarBotonBooster();establecerCooldown(data.cooldown_seconds);
-        } else {
-          establecerCooldown(20);
-          notify(data.detail || "Debes esperar antes de obtener otra contraseña.");
-        }
-      } catch (err) {
-        if(err.status===429)establecerCooldown(err.retryAfter);
-        if(err.status===401){authToken='';esBooster=false;sessionStorage.removeItem('samg_session');aplicarBotonBooster();}
-        notify(err.name==='AbortError'?'La solicitud tardó demasiado. Intenta de nuevo.':err.message);
-      } finally {pendingRequests.delete(cuentaId);actualizarInterfazBotones();}
+        if (!data.success || data.password == null) throw new Error('No se pudo recuperar la contraseña.');
+        const container = document.getElementById(`pass-container-${cuentaId}`);
+        if (!container) throw new Error('La cuenta ya no aparece en el catálogo.');
+        const password = String(data.password);
+        container.innerHTML = `
+          <div class="flex items-center justify-between bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2">
+            <span class="font-mono text-xs text-emerald-400 truncate pr-2 select-all">${escapeHTML(password)}</span>
+            <button onclick="copiarTexto(${escapeHTML(JSON.stringify(password))}, this)" class="text-slate-400 hover:text-emerald-400 p-1 cursor-pointer" title="Copiar contraseña">Copiar</button>
+          </div>`;
+        notify('¡Contraseña obtenida!');
+      } catch (error) {
+        notify(error.name === 'AbortError' ? 'La solicitud tardó demasiado. Intenta de nuevo.' : error.message);
+        btn.disabled = false;
+        btn.textContent = '🔓 Obtener Contraseña';
+      } finally {
+        pendingRequests.delete(cuentaId);
+      }
     }
 
     async function copiarTexto(texto, btn) {
@@ -436,7 +332,6 @@
       });
     });
 
-    chequearEstadoBooster();
     cargarTodasLasCuentas();
 
 
