@@ -308,34 +308,17 @@
           method: 'POST'
         });
 
-        if (!data.success || !data.token || !data.url) {
-          throw new Error('No se pudo preparar el desbloqueo.');
+        if (!data.success || !data.url) {
+          throw new Error('El servidor no devolvió un enlace de desbloqueo válido.');
         }
 
+        // El token no viene en esta respuesta: viaja de forma segura en la
+        // URL de retorno de ShrinkMe y procesarEntregaAutomatica lo recupera.
         popup.opener = null;
         popup.location.replace(data.url);
 
-        let remaining = Number(data.wait_seconds) || 15;
-        unlockSessions.set(cuentaId, data.token);
-        btn.textContent = `⏳ Espera ${remaining}s…`;
-
-        const countdown = setInterval(() => {
-          remaining -= 1;
-          if (!document.getElementById(`btn-revelar-${cuentaId}`)) {
-            clearInterval(countdown);
-            return;
-          }
-          if (remaining > 0) {
-            btn.textContent = `⏳ Espera ${remaining}s…`;
-            return;
-          }
-          clearInterval(countdown);
-          btn.disabled = false;
-          btn.textContent = '🔓 Revelar contraseña';
-          btn.onclick = () => revelarPassword(cuentaId);
-        }, 1000);
-
-        notify('Completa el paso de ShrinkMe. La contraseña estará disponible en 15 segundos.');
+        btn.textContent = 'Esperando el regreso de ShrinkMe…';
+        notify('Completa el paso de ShrinkMe. Al volver a la web, se procesará el desbloqueo automáticamente.');
       } catch (error) {
         popup.close();
         notify(error.name === 'AbortError' ? 'La solicitud tardó demasiado. Intenta de nuevo.' : error.message);
