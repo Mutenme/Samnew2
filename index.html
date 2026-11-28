@@ -144,33 +144,6 @@
 
     let todasLasCuentas = [];
 
-    async function consumirDesbloqueo() {
-      const params = new URLSearchParams(location.search);
-      const ticket = params.get('samg_unlock');
-      if (!ticket) return;
-      history.replaceState({}, '', location.pathname);
-      try {
-        const data = await request(`${API_BASE}/unlock/redeem`, {
-          method: 'POST',
-          headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({ticket})
-        });
-        if (!data.success || data.password == null) throw new Error('No se pudo recuperar el acceso.');
-        await cargarTodasLasCuentas();
-        const container = document.getElementById(`pass-container-${data.cuenta_id}`);
-        if (!container) throw new Error('La cuenta ya no aparece en el catálogo.');
-        const password = String(data.password);
-        container.innerHTML = `
-          <div class="flex items-center justify-between bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2">
-            <span class="font-mono text-xs text-emerald-400 truncate pr-2 select-all">${escapeHTML(password)}</span>
-            <button onclick="copiarTexto(${escapeHTML(JSON.stringify(password))}, this)" class="text-slate-400 hover:text-emerald-400 p-1 cursor-pointer" title="Copiar contraseña">Copiar</button>
-          </div>`;
-        notify('¡Acceso desbloqueado!');
-      } catch (error) {
-        notify(error.message || 'El enlace expiró o ya fue utilizado.');
-      }
-    }
-
     async function cargarTodasLasCuentas() {
       if(loading)return;loading=true;document.getElementById('resultCount').textContent='Cargando catálogo…';document.getElementById('resultados').setAttribute('aria-busy','true');
       try {
@@ -317,20 +290,27 @@
       if (!btn || pendingRequests.size) return;
       pendingRequests.add(cuentaId);
       btn.disabled = true;
-      btn.textContent = 'Creando enlace…';
+      btn.textContent = 'Obteniendo contraseña…';
       try {
-        const data = await request(`${API_BASE}/unlock/start`, {
-          method: 'POST',
-          headers: {'Content-Type':'application/json'},
-          body: JSON.stringify({cuenta_id: cuentaId})
+        const data = await request(`${API_BASE}/cuentas/${cuentaId}/revelar`, {
+          method: 'POST'
         });
-        if (!data.success || !data.url) throw new Error('No se pudo crear el enlace de acceso.');
-        window.location.assign(data.url);
+        if (!data.success || data.password == null) throw new Error('No se pudo recuperar la contraseña.');
+        const container = document.getElementById(`pass-container-${cuentaId}`);
+        if (!container) throw new Error('La cuenta ya no aparece en el catálogo.');
+        const password = String(data.password);
+        container.innerHTML = `
+          <div class="flex items-center justify-between bg-slate-950 border border-emerald-500/40 rounded-xl px-3 py-2">
+            <span class="font-mono text-xs text-emerald-400 truncate pr-2 select-all">${escapeHTML(password)}</span>
+            <button onclick="copiarTexto(${escapeHTML(JSON.stringify(password))}, this)" class="text-slate-400 hover:text-emerald-400 p-1 cursor-pointer" title="Copiar contraseña">Copiar</button>
+          </div>`;
+        notify('¡Contraseña obtenida!');
       } catch (error) {
         notify(error.name === 'AbortError' ? 'La solicitud tardó demasiado. Intenta de nuevo.' : error.message);
-        pendingRequests.delete(cuentaId);
         btn.disabled = false;
         btn.textContent = '🔓 Obtener Contraseña';
+      } finally {
+        pendingRequests.delete(cuentaId);
       }
     }
 
@@ -352,11 +332,7 @@
       });
     });
 
-    if (new URLSearchParams(location.search).has('samg_unlock')) {
-      consumirDesbloqueo();
-    } else {
-      cargarTodasLasCuentas();
-    }
+    cargarTodasLasCuentas();
 
 
   </script>
